@@ -1,0 +1,31 @@
+stages:
+  - build
+  - test
+
+variables:
+  SPRING_PORT: 8080
+
+build_app:
+  stage: build
+  image: maven:3.9-eclipse-temurin-17
+  script:
+    - mvn clean package -DskipTests
+  artifacts:
+    paths:
+      - target/*.jar
+
+api_tests:
+  stage: test
+  image: postman/newman
+  services:
+    - name: openjdk:17
+  script:
+    # Spring Boot app start
+    - java -jar target/*.jar &
+    - sleep 20
+
+    # Newman run
+    - newman run postman/api-tests.postman_collection.json \
+        -e postman/dev.postman_environment.json \
+        --insecure
+
