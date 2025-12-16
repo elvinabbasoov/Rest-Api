@@ -7,7 +7,7 @@ variables:
 
 build_app:
   stage: build
-  image: maven:3.9-eclipse-temurin-17
+  image: maven:3.9-eclipse-temurin-21   # 🔥 BURASI DƏYİŞDİ
   script:
     - mvn clean package -DskipTests
   artifacts:
@@ -16,16 +16,13 @@ build_app:
 
 api_tests:
   stage: test
-  image: postman/newman
-  services:
-    - name: openjdk:17
+  image: eclipse-temurin:21             # 🔥 Java 21
+  before_script:
+    - apt update && apt install -y nodejs npm
+    - npm install -g newman
   script:
-    # Spring Boot app start
     - java -jar target/*.jar &
-    - sleep 20
-
-    # Newman run
+    - sleep 25
     - newman run postman/api-tests.postman_collection.json \
         -e postman/dev.postman_environment.json \
         --insecure
-
