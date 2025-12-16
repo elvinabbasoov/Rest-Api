@@ -21,10 +21,10 @@ api_tests:
     - apt update && apt install -y nodejs npm
     - npm install -g newman
   script:
-  - ls -R
-  - java -jar target/*.jar &
-  - sleep 25
-  - newman run postman/api-tests.postman_collection.json \
-      -e postman/dev.postman_environment.json \
-      --insecure
+    - ls -R
+    - java -jar target/*.jar &
+    - sleep 25
+    - newman run postman/api-tests.postman_collection.json \
+        -e postman/dev.postman_environment.json \
+        --insecure
 
