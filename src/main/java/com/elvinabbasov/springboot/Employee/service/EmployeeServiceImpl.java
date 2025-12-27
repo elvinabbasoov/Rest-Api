@@ -1,6 +1,6 @@
 package com.elvinabbasov.springboot.Employee.service;
 
-import com.elvinabbasov.springboot.Employee.dao.EmployeeRepository;
+import com.elvinabbasov.springboot.Employee.repository.EmployeeRepository;
 import com.elvinabbasov.springboot.Employee.entity.Employee;
 import com.elvinabbasov.springboot.Employee.request.EmployeeRequest;
 import org.springframework.stereotype.Service;
