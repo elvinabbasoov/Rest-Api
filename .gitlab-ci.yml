@@ -149,7 +149,7 @@ api_tests:
     - npm install -g newman newman-reporter-htmlextra
     - sleep 15
   script:
-    - newman run postman/collection.json -e postman/environment.json --reporters cli,junit,htmlextra --reporter-junit-export newman-results.xml --reporter-htmlextra-export newman-report.html
+    - newman run postman/api-tests.postman_collection.json --reporters cli,junit,htmlextra --reporter-junit-export newman-results.xml --reporter-htmlextra-export newman-report.html
   artifacts:
     when: always
     reports:
