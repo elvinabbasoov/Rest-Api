@@ -152,6 +152,7 @@ api_tests:
     - npm install -g newman newman-reporter-htmlextra
     - apk add --no-cache curl
     - sleep 15
+    # Application hazır olana qədər gözləyin
     - |
       for i in {1..30}; do
         if curl -s http://app:8080/api/employees >/dev/null 2>&1; then
@@ -162,7 +163,13 @@ api_tests:
         sleep 2
       done
   script:
+    - echo "=== Original collection ==="
+    - cat postman/api-tests.postman_collection.json
+    - echo "=== Replacing localhost and docker with app ==="
     - sed -i 's/localhost/app/g' postman/api-tests.postman_collection.json
+    - sed -i 's/docker/app/g' postman/api-tests.postman_collection.json
+    - echo "=== Modified collection ==="
+    - cat postman/api-tests.postman_collection.json
     - newman run postman/api-tests.postman_collection.json --reporters cli,junit,htmlextra --reporter-junit-export newman-results.xml --reporter-htmlextra-export newman-report.html
   artifacts:
     when: always
