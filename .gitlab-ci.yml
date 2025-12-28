@@ -8,7 +8,6 @@ stages:
   - build
   - scan
   - deploy
-  - test
   - upload_results
 
 variables:
@@ -122,7 +121,7 @@ container_scanning:
       - trivy-report.json
     expire_in: 1 week
 
-deploy:
+deploy_and_test:
   stage: deploy
   image: docker:27-cli
   tags:
@@ -135,38 +134,37 @@ deploy:
     DOCKER_TLS_CERTDIR: ""
   before_script:
     - until docker info >/dev/null 2>&1; do sleep 1; done
-  script:
-    - docker compose up -d --build
-
-api_tests:
-  stage: test
-  image: docker:27-cli
-  tags:
-    - docker
-  services:
-    - name: docker:27-dind
-      alias: docker
-  variables:
-    DOCKER_HOST: tcp://docker:2375
-    DOCKER_TLS_CERTDIR: ""
-  needs:
-    - deploy
-  before_script:
-    - until docker info >/dev/null 2>&1; do sleep 1; done
     - apk add --no-cache nodejs npm curl
     - npm install -g newman newman-reporter-htmlextra
-    - sleep 10
   script:
-    - echo "=== Finding running container ==="
+    # Deploy
+    - |
+      cat > docker-compose.yml << 'EOF'
+      services:
+        app:
+          image: ${DOCKERHUB_USER}/my-spring-app:latest
+          ports:
+            - "8082:8082"
+          restart: unless-stopped
+      EOF
+    - docker compose up -d
+    - sleep 15
+    
+    # Container-i tapın
+    - echo "=== Finding container ==="
     - docker ps
-    - CONTAINER_NAME=$(docker ps --format "{{.Names}}" | grep -i app | head -1)
-    - echo "Found container:" $CONTAINER_NAME
+    - CONTAINER_NAME=$(docker ps --format "{{.Names}}" | head -1)
+    - echo "Container name:" $CONTAINER_NAME
     - CONTAINER_IP=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' $CONTAINER_NAME)
     - echo "Container IP:" $CONTAINER_IP
-    - for i in $(seq 1 30); do echo "Attempt $i/30"; HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" http://${CONTAINER_IP}:8082/api/employees || echo "000"); echo "HTTP Code:" $HTTP_CODE; if [ "$HTTP_CODE" = "401" ] || [ "$HTTP_CODE" = "200" ]; then echo "Application is ready!"; break; fi; sleep 3; done
-    - echo "Testing against:" http://${CONTAINER_IP}:8082
+    
+    # Application hazır olana qədər gözləyin
+    - for i in $(seq 1 30); do echo "Attempt $i/30"; HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" http://${CONTAINER_IP}:8082/api/employees 2>/dev/null || echo "000"); echo "HTTP Code:" $HTTP_CODE; if [ "$HTTP_CODE" = "401" ] || [ "$HTTP_CODE" = "200" ]; then echo "Ready!"; break; fi; sleep 3; done
+    
+    # Newman test
     - sed -i "s|http://docker:8082|http://${CONTAINER_IP}:8082|g" postman/api-tests.postman_collection.json
     - sed -i "s|http://localhost:8082|http://${CONTAINER_IP}:8082|g" postman/api-tests.postman_collection.json
+    - echo "Final collection:"
     - cat postman/api-tests.postman_collection.json
     - newman run postman/api-tests.postman_collection.json --reporters cli,junit,htmlextra --reporter-junit-export newman-results.xml --reporter-htmlextra-export newman-report.html
   artifacts:
