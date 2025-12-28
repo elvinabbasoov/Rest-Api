@@ -10,10 +10,10 @@
       "request": {
         "method": "GET",
         "url": {
-          "raw": "http://docker:8080/api/employees",
+          "raw": "http://docker:8082/api/employees",
           "protocol": "http",
           "host": ["docker"],
-          "port": "8080",
+          "port": "8082",
           "path": ["api", "employees"]
         }
       },
