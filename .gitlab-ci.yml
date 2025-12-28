@@ -146,13 +146,14 @@ api_tests:
   services:
     - name: $DOCKERHUB_USER/my-spring-app:latest
       alias: app
+      variables:
+        SERVER_PORT: "8082"
   needs:
     - deploy
   before_script:
     - npm install -g newman newman-reporter-htmlextra
     - apk add --no-cache curl
     - sleep 20
-    # Application hazır olana qədər gözləyin
     - |
       for i in $(seq 1 30); do
         echo "Attempt $i/30: Testing http://app:8082/api/employees"
@@ -166,6 +167,7 @@ api_tests:
   script:
     - sed -i 's/localhost/app/g' postman/api-tests.postman_collection.json
     - sed -i 's/docker/app/g' postman/api-tests.postman_collection.json
+    - cat postman/api-tests.postman_collection.json
     - newman run postman/api-tests.postman_collection.json --reporters cli,junit,htmlextra --reporter-junit-export newman-results.xml --reporter-htmlextra-export newman-report.html
   artifacts:
     when: always
