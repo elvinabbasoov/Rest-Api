@@ -129,11 +129,9 @@ deploy:
   variables:
     DOCKER_HOST: tcp://docker:2375
     DOCKER_TLS_CERTDIR: ""
+    DOCKER_DRIVER: overlay2
   before_script:
     - until docker info >/dev/null 2>&1; do sleep 1; done
-    - apk add --no-cache py3-pip
-    - pip3 install docker-compose
-    - docker-compose version
+    - docker compose version
   script:
-    - docker-compose up -d --build
-
+    - docker compose up -d --build
