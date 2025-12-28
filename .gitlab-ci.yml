@@ -113,12 +113,12 @@ container_scanning:
     - |
       ./bin/trivy image \
         --severity MEDIUM,HIGH,CRITICAL \
-        --format sarif \
-        --output trivy-report.sarif \
+        --format json \
+        --output trivy-report.json \
         $DOCKERHUB_USER/my-spring-app:latest
   artifacts:
     paths:
-      - trivy-report.sarif
+      - trivy-report.json
     expire_in: 1 week
 
 deploy:
