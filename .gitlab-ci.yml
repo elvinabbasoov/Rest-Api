@@ -129,9 +129,7 @@ deploy:
   variables:
     DOCKER_HOST: tcp://docker:2375
     DOCKER_TLS_CERTDIR: ""
-    DOCKER_DRIVER: overlay2
   before_script:
     - until docker info >/dev/null 2>&1; do sleep 1; done
-    - docker compose version
   script:
     - docker compose up -d --build
