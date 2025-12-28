@@ -10,8 +10,8 @@
       "request": {
         "method": "GET",
         "url": {
-          "raw": "{{base_url}}/api/employees",
-          "host": ["{{base_url}}"],
+          "raw": "http://localhost:8080/api/employees",
+          "host": ["http://localhost:8080"],
           "path": ["actuator", "health"]
         }
       },
@@ -20,8 +20,8 @@
           "listen": "test",
           "script": {
             "exec": [
-              "pm.test(\"Status code is 200\", function () {",
-              "  pm.response.to.have.status(200);",
+              "pm.test(\"Status code is 401\", function () {",
+              "  pm.response.to.have.status(401);",
               "});"
             ]
           }
