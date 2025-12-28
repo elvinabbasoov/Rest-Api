@@ -143,9 +143,8 @@ api_tests:
     - docker
   needs:
     - deploy
-  before_script:
-    - sleep 15
   script:
+    - sleep 15
     - newman run postman/collection.json -e postman/environment.json --reporters cli,junit,htmlextra --reporter-junit-export newman-results.xml --reporter-htmlextra-export newman-report.html
   artifacts:
     when: always
@@ -155,4 +154,5 @@ api_tests:
       - newman-report.html
       - newman-results.xml
     expire_in: 30 days
+  allow_failure: false
   
