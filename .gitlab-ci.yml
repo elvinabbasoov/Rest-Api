@@ -1,30 +1,136 @@
+image: openjdk:20
+ 
 stages:
+  - secret_detection
+  - sast
+  - sca
   - build
-  - test
+  - scan
+  - deploy
 
 variables:
-  SPRING_PORT: 8080
+  DOCKER_HOST: tcp://docker:2375
+  DOCKER_TLS_CERTDIR: ""
 
-build_app:
+secret_detection:
+  stage: secret_detection
+  image: eclipse-temurin:20-jdk
+  tags:
+    - docker
+  script:
+    - apt-get update && apt-get install -y git curl jq
+    - curl -L -o gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.30.0/gitleaks_8.30.0_linux_x64.tar.gz
+    - tar -xzf gitleaks.tar.gz
+    - chmod +x gitleaks
+    - ./gitleaks detect --source . --verbose --report-format=sarif --report-path=gitleaks.sarif
+  artifacts:
+    when: always
+    paths:
+      - gitleaks.sarif
+
+
+semgrep-sast:
+  stage: sast
+  image: returntocorp/semgrep:latest
+  tags:
+    - docker
+  script:
+    - semgrep scan --config=auto --json --output=semgrep.json ./src
+    - echo "Semgrep faylının ölçüsü:"
+    - du -h semgrep.json || true
+    - echo "Semgrep faylının məzmunu (ilk 20 sətir):"
+    - head -n 20 semgrep.json || true
+  artifacts:
+    when: always
+    reports:
+      sast: semgrep.json
+    paths:
+      - semgrep.json
+
+sca:
+  stage: sca
+  image: eclipse-temurin:20-jdk
+  tags:
+    - docker
+  before_script:
+    - apt-get update && apt-get install -y curl jq maven
+  script:
+    - mvn dependency:analyze > dependency-report.txt || true
+    - mvn dependency:tree -DoutputFile=dependency-tree.txt || true
+  artifacts:
+    when: always
+    paths:
+      - dependency-tree.txt
+      - dependency-report.txt
+
+build:
   stage: build
-  image: maven:3.9-eclipse-temurin-21   # 🔥 BURASI DƏYİŞDİ
+  image: docker:24.0.5  
+  tags:
+    - docker
+  services:
+    - docker:24.0.5-dind
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+
+  before_script:
+    - apk add --no-cache openjdk17 maven
   script:
     - mvn clean package -DskipTests
+    - docker build -t $DOCKERHUB_USER/my-spring-app:latest .
+    - echo "$DOCKERHUB_PASSWORD" | docker login -u "$DOCKERHUB_USER" --password-stdin
+    - docker push $DOCKERHUB_USER/my-spring-app:latest
+  cache:
+    paths:
+      - .m2/repository
+
+
+
+
+
+container_scanning:
+  stage: scan
+  image: docker:24.0.5
+  tags:
+    - docker
+  services:
+    - docker:24.0.5-dind
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+  dependencies:
+    - build
+  before_script:
+    - apk add --no-cache curl
+    - until docker info >/dev/null 2>&1; do sleep 1; done
+  script:
+    - docker pull $DOCKERHUB_USER/my-spring-app:latest
+    - curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh
+    - |
+      ./bin/trivy image \
+        --severity MEDIUM,HIGH,CRITICAL \
+        --format sarif \
+        --output trivy-report.sarif \
+        $DOCKERHUB_USER/my-spring-app:latest
   artifacts:
     paths:
-      - target/*.jar
+      - trivy-report.sarif
+    expire_in: 1 week
 
-api_tests:
-  stage: test
-  image: eclipse-temurin:21             # 🔥 Java 21
+deploy:
+  stage: deploy
+  image: docker:27-cli
+  tags:
+    - docker
+  services:
+    - name: docker:27-dind
+      alias: docker
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
   before_script:
-    - apt update && apt install -y nodejs npm
-    - npm install -g newman
+    - until docker info >/dev/null 2>&1; do sleep 1; done
   script:
-    - ls -R
-    - java -jar target/*.jar &
-    - sleep 25
-    - newman run postman/api-tests.postman_collection.json \
-        -e postman/dev.postman_environment.json \
-        --insecure
-
+    - docker version
+    - docker compose up -d --build
