@@ -29,6 +29,7 @@ secret_detection:
     when: always
     paths:
       - gitleaks.sarif
+      
 
 
 semgrep-sast:
