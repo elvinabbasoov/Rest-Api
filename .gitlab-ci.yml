@@ -151,25 +151,21 @@ api_tests:
   before_script:
     - npm install -g newman newman-reporter-htmlextra
     - apk add --no-cache curl
-    - sleep 15
+    - sleep 20
     # Application hazır olana qədər gözləyin
     - |
-      for i in {1..30}; do
-        if curl -s http://app:8080/api/employees >/dev/null 2>&1; then
+      for i in $(seq 1 30); do
+        echo "Attempt $i/30: Testing http://app:8082/api/employees"
+        if curl -s -o /dev/null -w "%{http_code}" http://app:8082/api/employees | grep -q "401\|200"; then
           echo "Application is ready!"
           break
         fi
-        echo "Waiting for application... ($i/30)"
-        sleep 2
+        echo "Application not ready yet, waiting..."
+        sleep 3
       done
   script:
-    - echo "=== Original collection ==="
-    - cat postman/api-tests.postman_collection.json
-    - echo "=== Replacing localhost and docker with app ==="
     - sed -i 's/localhost/app/g' postman/api-tests.postman_collection.json
     - sed -i 's/docker/app/g' postman/api-tests.postman_collection.json
-    - echo "=== Modified collection ==="
-    - cat postman/api-tests.postman_collection.json
     - newman run postman/api-tests.postman_collection.json --reporters cli,junit,htmlextra --reporter-junit-export newman-results.xml --reporter-htmlextra-export newman-report.html
   artifacts:
     when: always
