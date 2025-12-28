@@ -143,12 +143,27 @@ api_tests:
   image: node:18-alpine
   tags:
     - docker
+  services:
+    - name: $DOCKERHUB_USER/my-spring-app:latest
+      alias: app
   needs:
     - deploy
   before_script:
     - npm install -g newman newman-reporter-htmlextra
+    - apk add --no-cache curl
     - sleep 15
+    # Application hazır olana qədər gözləyin
+    - |
+      for i in {1..30}; do
+        if curl -f http://app:8080/actuator/health 2>/dev/null; then
+          echo "Application is ready!"
+          break
+        fi
+        echo "Waiting for application... ($i/30)"
+        sleep 2
+      done
   script:
+    - sed -i 's/docker/app/g' postman/api-tests.postman_collection.json
     - newman run postman/api-tests.postman_collection.json --reporters cli,junit,htmlextra --reporter-junit-export newman-results.xml --reporter-htmlextra-export newman-report.html
   artifacts:
     when: always
