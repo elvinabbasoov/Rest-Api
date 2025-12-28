@@ -208,7 +208,7 @@ upload_trivy:
     - container_scanning  
   needs:
     - container_scanning
-  script:
+  script: 
     - ls -la  
     - |
       curl -X POST "${DEFECTDOJO_URL}/api/v2/import-scan/" \
