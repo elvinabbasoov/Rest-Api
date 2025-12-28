@@ -199,9 +199,12 @@ upload_trivy:
   image: curlimages/curl:latest
   tags:
     - docker
+  dependencies:
+    - container_scanning  
   needs:
     - container_scanning
   script:
+    - ls -la  
     - |
       curl -X POST "${DEFECTDOJO_URL}/api/v2/import-scan/" \
         -H "Authorization: Token ${DEFECTDOJO_TOKEN}" \
