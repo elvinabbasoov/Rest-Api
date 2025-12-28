@@ -7,6 +7,7 @@ stages:
   - build
   - scan
   - deploy
+  - test
 
 variables:
   DOCKER_HOST: tcp://docker:2375
@@ -133,3 +134,25 @@ deploy:
     - until docker info >/dev/null 2>&1; do sleep 1; done
   script:
     - docker compose up -d --build
+
+
+api_tests:
+  stage: test
+  image: postman/newman:latest
+  tags:
+    - docker
+  needs:
+    - deploy
+  before_script:
+    - sleep 15
+  script:
+    - newman run postman/collection.json -e postman/environment.json --reporters cli,junit,htmlextra --reporter-junit-export newman-results.xml --reporter-htmlextra-export newman-report.html
+  artifacts:
+    when: always
+    reports:
+      junit: newman-results.xml
+    paths:
+      - newman-report.html
+      - newman-results.xml
+    expire_in: 30 days
+  
