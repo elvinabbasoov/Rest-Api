@@ -161,11 +161,14 @@ upload_gitleaks:
   image: curlimages/curl:latest
   tags:
     - docker
+  dependencies:
+    - secret_detection
   needs:
     - secret_detection
   script:
+    - ls -la
     - |
-      curl -X POST "${DEFECTDOJO_URL}/api/v2/import-scan/" \
+      curl -v -X POST "${DEFECTDOJO_URL}/api/v2/import-scan/" \
         -H "Authorization: Token ${DEFECTDOJO_TOKEN}" \
         -F "scan_type=Gitleaks Scan" \
         -F "file=@gitleaks.sarif" \
